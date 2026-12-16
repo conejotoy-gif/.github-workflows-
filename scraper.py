@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timezone  # <-- Añadido 'timezone'
+from datetime import datetime, timezone
 from playwright.async_api import async_playwright
 from feedgen.feed import FeedGenerator
 
@@ -23,10 +23,10 @@ async def main():
     fg.description('Número de usuarios extraído automáticamente.')
 
     fe = fg.add_entry()
-    fe.id(f'urn:uuid:{datetime.now(timezone.utc).isoformat()}')  # <-- UTC
-    fe.title(f'{total_users}')
-    fe.description(f'El número de usuarios en este momento es {total_users}.')
-    fe.pubDate(datetime.now(timezone.utc))  # <-- UTC, la clave para evitar el error
+    fe.id(f'urn:uuid:{datetime.now(timezone.utc).isoformat()}')
+    fe.title(f'{total_users}')          # <-- Solo el número, sin prefijo
+    # fe.description(...)               # <-- Línea eliminada: ya no se genera la descripción
+    fe.pubDate(datetime.now(timezone.utc))
 
     fg.rss_file('feed.xml')
     print("Archivo feed.xml generado correctamente.")
