@@ -2,15 +2,14 @@ name: Extraer Total Users y actualizar Feed RSS
 
 on:
   schedule:
-    # Se ejecuta cada hora en punto (UTC). Ajusta la frecuencia si lo necesitas.
     - cron: '0 * * * *'
-  workflow_dispatch:  # Permite lanzarlo manualmente desde la pestaña "Actions"
+  workflow_dispatch:
 
 jobs:
   scrape-and-update:
     runs-on: ubuntu-latest
     permissions:
-      contents: write  # Necesario para hacer commit y push del feed.xml
+      contents: write  # <-- Permiso esencial para hacer push
 
     steps:
       - name: Checkout del repositorio
@@ -34,5 +33,6 @@ jobs:
           git config user.name "GitHub Actions Bot"
           git config user.email "actions@github.com"
           git add feed.xml
+          # Solo hace commit si hay cambios reales en el archivo
           git diff --cached --quiet || git commit -m "Actualizar feed RSS: $(date '+%Y-%m-%d %H:%M:%S')"
           git push
