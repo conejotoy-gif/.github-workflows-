@@ -24,7 +24,7 @@ async def main():
 
     fe = fg.add_entry()
     fe.id(f'urn:uuid:{datetime.now(timezone.utc).isoformat()}')  # <-- UTC
-    fe.title(f'Usuarios online: {total_users}')
+    fe.title(f'{total_users}')
     fe.description(f'El número de usuarios en este momento es {total_users}.')
     fe.pubDate(datetime.now(timezone.utc))  # <-- UTC, la clave para evitar el error
 
