@@ -1,14 +1,17 @@
-name: Extraer Total Users y actualizar Widget
+name: Extraer Total Users y actualizar Feed RSS
 
 on:
   schedule:
-    # Se ejecuta cada hora en punto (UTC). Ajusta la frecuencia a tu gusto.
+    # Se ejecuta cada hora en punto (UTC). Ajusta la frecuencia si lo necesitas.
     - cron: '0 * * * *'
-  workflow_dispatch:  # Permite lanzarlo manualmente desde la pestaña "Actions" para probar
+  workflow_dispatch:  # Permite lanzarlo manualmente desde la pestaña "Actions"
 
 jobs:
   scrape-and-update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # Necesario para hacer commit y push del feed.xml
+
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v5
@@ -20,10 +23,16 @@ jobs:
 
       - name: Instalar dependencias
         run: |
-          pip install playwright requests
-          playwright install chromium  # Instala el navegador Chromium que usará Playwright
+          pip install playwright feedgen
+          playwright install chromium
 
-      - name: Ejecutar script de scraping
-        env:
-          PUSHWARD_TOKEN: ${{ secrets.PUSHWARD_TOKEN }}  # Pasa el secreto como variable de entorno
+      - name: Ejecutar script de scraping y generar feed
         run: python scraper.py
+
+      - name: Commit y push del feed actualizado
+        run: |
+          git config user.name "GitHub Actions Bot"
+          git config user.email "actions@github.com"
+          git add feed.xml
+          git diff --cached --quiet || git commit -m "Actualizar feed RSS: $(date '+%Y-%m-%d %H:%M:%S')"
+          git push
