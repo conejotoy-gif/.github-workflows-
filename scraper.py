@@ -1,58 +1,47 @@
-# scraper.py
 import asyncio
 import os
+from datetime import datetime
 from playwright.async_api import async_playwright
-import requests
+from feedgen.feed import FeedGenerator
 
-# La URL de la página que quieres vigilar
+# URL de la página que se va a vigilar
 URL = "https://whos.amung.us/stats/gq23foahpx/"
-
-# Obtén el token de la variable de entorno (que viene del secreto de GitHub)
-PUSHWARD_TOKEN = os.environ["PUSHWARD_TOKEN"]
-PUSHWARD_SLUG = "total-users"  # El slug que le diste a tu widget en PushWard
 
 async def main():
     async with async_playwright() as p:
-        # Lanzamos un navegador Chromium en modo headless (sin interfaz)
+        # Lanzamos el navegador Chromium en modo headless (sin interfaz)
         browser = await p.chromium.launch(headless=True)
         page = await browser.new_page()
         
         print(f"Cargando {URL}...")
-        await page.goto(URL, wait_until="networkidle")  # Espera a que la red se calme
+        await page.goto(URL, wait_until="networkidle")
         
-        # Esperamos explícitamente a que el elemento con id="totalusers" sea visible.
-        # Esto es clave para contenido dinámico como el tuyo.
+        # Esperamos explícitamente a que el elemento #totalusers sea visible
         element = await page.wait_for_selector("#totalusers", timeout=15000)
         
-        # Extraemos el texto (el número) del elemento
+        # Extraemos el texto y lo limpiamos
         total_users = await element.inner_text()
         total_users = total_users.strip()
         print(f"Número extraído: {total_users}")
         
         await browser.close()
 
-    # Ahora enviamos el número a PushWard
-    pushward_url = f"https://api.pushward.app/widgets/{PUSHWARD_SLUG}"
-    headers = {
-        "Authorization": f"Bearer {PUSHWARD_TOKEN}",
-        "Content-Type": "application/json"
-    }
-    # La plantilla "value" espera un número (float) en el campo "value"[reference:4]
-    payload = {
-        "content": {
-            "template": "value",
-            "value": float(total_users),  # Convertimos a número para que el widget lo formatee bien
-            "label": "Usuarios online"
-        }
-    }
-    
-    print(f"Enviando a PushWard: {payload}")
-    response = requests.patch(pushward_url, json=payload, headers=headers)
-    
-    if response.status_code == 200:
-        print("¡Widget actualizado correctamente en PushWard!")
-    else:
-        print(f"Error al actualizar PushWard: {response.status_code} - {response.text}")
+    # Generamos el archivo feed.xml con el número extraído
+    fg = FeedGenerator()
+    fg.id('https://tu-usuario.github.io/tu-repo/feed.xml')  # Cambia esto por tu URL real
+    fg.title('Usuarios Online en whos.amung.us')
+    fg.link(href='https://whos.amung.us/stats/gq23foahpx/', rel='alternate')
+    fg.description('Número de usuarios extraído automáticamente.')
+
+    fe = fg.add_entry()
+    fe.id(f'urn:uuid:{datetime.now().isoformat()}')
+    fe.title(f'Usuarios online: {total_users}')
+    fe.description(f'El número de usuarios en este momento es {total_users}.')
+    fe.pubDate(datetime.now())
+
+    # Guardamos el archivo en la raíz del repositorio
+    fg.rss_file('feed.xml')
+    print("Archivo feed.xml generado correctamente.")
 
 if __name__ == "__main__":
     asyncio.run(main())
