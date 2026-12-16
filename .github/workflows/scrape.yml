@@ -1,0 +1,29 @@
+name: Extraer Total Users y actualizar Widget
+
+on:
+  schedule:
+    # Se ejecuta cada hora en punto (UTC). Ajusta la frecuencia a tu gusto.
+    - cron: '0 * * * *'
+  workflow_dispatch:  # Permite lanzarlo manualmente desde la pestaña "Actions" para probar
+
+jobs:
+  scrape-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: |
+          pip install playwright requests
+          playwright install chromium  # Instala el navegador Chromium que usará Playwright
+
+      - name: Ejecutar script de scraping
+        env:
+          PUSHWARD_TOKEN: ${{ secrets.PUSHWARD_TOKEN }}  # Pasa el secreto como variable de entorno
+        run: python scraper.py
